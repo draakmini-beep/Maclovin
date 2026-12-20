@@ -133,6 +133,36 @@ def make_view(eye, target):
     return rx.multiply(ry).multiply(t)
 
 
+MAX_INDICES = 65535  # OpenGL ES 2 só aceita índices de 16 bits
+VERT_FLOATS = 10     # posição 3 + normal 3 + cor 4
+
+
+def _divide(verts, idx):
+    """Divide uma malha em pedaços com no máximo 65535 vértices e 65535 índices.
+    Devolve uma lista de (verts, idx) prontos para Mesh. Malhas pequenas voltam inteiras."""
+    if len(idx) <= MAX_INDICES:
+        return [(verts, idx)]
+    partes = []
+    vmap = {}   # índice global -> índice local no pedaço atual
+    nv = []
+    ni = []
+    for t in range(0, len(idx), 3):
+        tri = idx[t:t + 3]
+        novos = sum(1 for g in tri if g not in vmap)
+        if len(vmap) + novos > MAX_INDICES or len(ni) + 3 > MAX_INDICES:
+            partes.append((nv, ni))
+            vmap, nv, ni = {}, [], []
+        for g in tri:
+            if g not in vmap:
+                vmap[g] = len(vmap)
+                o = g * VERT_FLOATS
+                nv.extend(verts[o:o + VERT_FLOATS])
+        ni.extend(vmap[g] for g in tri)
+    if ni:
+        partes.append((nv, ni))
+    return partes
+
+
 class Engine:
     def __init__(self):
         self.rc = RenderContext(use_parent_projection=False, use_parent_modelview=False)
@@ -175,18 +205,20 @@ class Engine:
         self.rc['u_eye'] = (float(eye[0]), float(eye[1]), float(eye[2]))
 
     def static_mesh(self, verts, idx):
-        """Malha fixa no mundo (modelo identidade)."""
+        """Malha fixa no mundo (modelo identidade). Malhas grandes viram vários Mesh."""
         with self.rc:
-            return Mesh(vertices=verts, indices=idx, fmt=FMT, mode='triangles')
+            return [Mesh(vertices=v, indices=i, fmt=FMT, mode='triangles')
+                    for v, i in _divide(verts, idx)]
 
     def objeto(self, verts, idx, get_model):
         """Malha que se mexe. get_model() devolve a Matrix do objeto neste quadro.
         Devolve um identificador para poder remover depois com remover()."""
         with self.rc:
             a = Callback(lambda i: self._set_model(get_model()))
-            m = Mesh(vertices=verts, indices=idx, fmt=FMT, mode='triangles')
+            ms = [Mesh(vertices=v, indices=i, fmt=FMT, mode='triangles')
+                  for v, i in _divide(verts, idx)]
             b = Callback(lambda i: self._reset_model())
-        return (a, m, b)
+        return (a, *ms, b)
 
     def remover(self, handle):
         for ins in handle:
