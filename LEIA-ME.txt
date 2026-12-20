@@ -1,0 +1,42 @@
+MCLOVIN - como colocar no GitHub e gerar o APK
+==============================================
+
+O APK e gerado na nuvem (GitHub Actions). Voce so precisa enviar esta pasta.
+
+1) Antes de tudo
+   - Desinstale o app antigo "A Jornada" do celular.
+   - Se voce colou tokens do GitHub no chat antes, revogue-os em
+     GitHub > Settings > Developer settings > Personal access tokens.
+   - Crie um token novo (com os escopos "repo" e "workflow") e digite-o
+     SOMENTE no Termux, na hora do git push. Nao cole o token no chat.
+
+2) No Termux
+   cd ~/mclovin          (copie esta pasta para ca)
+   git init
+   git add -A
+   git commit -m "MCLOVIN v1"
+   git branch -M main
+   git remote add origin https://github.com/SEU_USUARIO/mclovin.git
+   git push -u origin main
+
+   Quando pedir usuario e senha: usuario = seu login do GitHub,
+   senha = o token novo.
+
+3) Gerar o APK
+   - No GitHub, abra o repositorio > aba "Actions" > "Build APK".
+   - Espere terminar (fica verde). Depois abra a execucao e baixe o
+     arquivo "MCLOVIN_apk" (ele tem o .apk dentro).
+   - Instale o .apk no RedMagic (permita instalar de fonte desconhecida).
+
+4) Controles
+   - Canto inferior esquerdo: joystick (andar).
+   - Arrastar em qualquer outro lugar da tela: olhar (girar e inclinar a camera).
+   - GRAVIDADE: toque 1 vez para pegar o objeto da mira; toque de novo para arremessar.
+   - PULSO: empurra tudo ao redor.
+   - VOAR: liga/desliga o voo. Voar gasta energia (barra azul no canto superior);
+     a energia recarrega no chao.
+   - PULAR / DESCER: segure para subir ou descer (no voo, ou para pular no chao).
+
+5) Se algo der erro
+   - O erro aparece na tela. Tambem fica gravado em mclovin_erros.log na pasta
+     de dados do app.
