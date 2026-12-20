@@ -7,14 +7,30 @@ on:
 jobs:
   build:
     runs-on: ubuntu-22.04
+    timeout-minutes: 150
     steps:
       - name: Baixar o codigo
         uses: actions/checkout@v4
 
-      - name: Gerar o APK com buildozer
-        uses: ArtemSBulgakov/buildozer-action@v1
+      - name: Preparar Python
+        uses: actions/setup-python@v5
         with:
-          workdir: .
+          python-version: "3.11"
+
+      - name: Dependencias do sistema
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git zip unzip openjdk-17-jdk autoconf automake libtool \
+            pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev cmake libffi-dev \
+            libssl-dev build-essential ccache libsqlite3-dev libgdbm-dev liblzma-dev
+
+      - name: Instalar buildozer
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install buildozer==1.5.0 cython==0.29.36
+
+      - name: Gerar o APK
+        run: buildozer -v android debug
 
       - name: Guardar o APK
         uses: actions/upload-artifact@v4
